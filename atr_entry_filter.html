@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATR 진입 필터 계산기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #2d3748;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn-calculate {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+        
+        .btn-calculate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-calculate:active {
+            transform: translateY(0);
+        }
+        
+        .results {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        .results.pass {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+        
+        .results.fail {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-icon {
+            text-align: center;
+            font-size: 60px;
+            margin-bottom: 15px;
+        }
+        
+        .result-title {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            font-weight: 500;
+            opacity: 0.9;
+        }
+        
+        .result-value {
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        .info-box {
+            background: #fff5f5;
+            border-left: 4px solid #fc8181;
+            padding: 12px;
+            margin-top: 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #742a2a;
+        }
+        
+        .formula-box {
+            background: #f7fafc;
+            border: 2px dashed #cbd5e0;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .formula-box .formula {
+            font-family: 'Courier New', monospace;
+            color: #667eea;
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            .result-icon {
+                font-size: 50px;
+            }
+            
+            .result-title {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 ATR 진입 필터 계산기</h1>
+        <p class="subtitle">박스 범위가 충분한지 확인하세요</p>
+        
+        <div class="input-group">
+            <label>박스 고가 ($)</label>
+            <input type="number" id="boxHigh" value="3710" placeholder="예: 3710" step="0.01">
+        </div>
+        
+        <div class="input-group">
+            <label>박스 저가 ($)</label>
+            <input type="number" id="boxLow" value="3690" placeholder="예: 3690" step="0.01">
+        </div>
+        
+        <div class="input-group">
+            <label>ATR 값 ($)</label>
+            <input type="number" id="atr" value="24" placeholder="예: 24" step="0.01">
+        </div>
+        
+        <div class="formula-box">
+            <div style="color: #4a5568; font-size: 13px; font-weight: 600;">진입 조건</div>
+            <div class="formula">박스 범위 ≥ ATR × 0.5</div>
+        </div>
+        
+        <button class="btn-calculate" onclick="calculate()">🔍 진입 가능 여부 확인</button>
+        
+        <div class="results" id="results">
+            <div class="result-icon" id="resultIcon">✅</div>
+            <div class="result-title" id="resultTitle">진입 가능!</div>
+            
+            <div class="result-item">
+                <span class="result-label">박스 범위</span>
+                <span class="result-value" id="boxRange">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">ATR × 0.5</span>
+                <span class="result-value" id="atrThreshold">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">차이</span>
+                <span class="result-value" id="difference">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">박스/ATR 비율</span>
+                <span class="result-value" id="ratio">-</span>
+            </div>
+        </div>
+        
+        <div class="info-box">
+            💡 <strong>팁:</strong> 박스 범위가 ATR의 50% 이상이면 진입하기 좋은 날입니다. 너무 작은 박스는 가짜 돌파 위험이 높습니다.
+        </div>
+    </div>
+    
+    <script>
+        function calculate() {
+            // 입력값 가져오기
+            const boxHigh = parseFloat(document.getElementById('boxHigh').value);
+            const boxLow = parseFloat(document.getElementById('boxLow').value);
+            const atr = parseFloat(document.getElementById('atr').value);
+            
+            // 유효성 검사
+            if (!boxHigh || !boxLow || !atr) {
+                alert('모든 항목을 입력해주세요!');
+                return;
+            }
+            
+            if (boxHigh <= boxLow) {
+                alert('박스 고가는 저가보다 커야 합니다!');
+                return;
+            }
+            
+            // 계산
+            const boxRange = boxHigh - boxLow;
+            const atrThreshold = atr * 0.5;
+            const difference = boxRange - atrThreshold;
+            const ratio = ((boxRange / atr) * 100).toFixed(1);
+            const pass = boxRange >= atrThreshold;
+            
+            // 결과 표시
+            const results = document.getElementById('results');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultTitle = document.getElementById('resultTitle');
+            
+            // 클래스 초기화
+            results.classList.remove('pass', 'fail');
+            
+            if (pass) {
+                results.classList.add('pass');
+                resultIcon.textContent = '✅';
+                resultTitle.textContent = '진입 가능!';
+            } else {
+                results.classList.add('fail');
+                resultIcon.textContent = '⚠️';
+                resultTitle.textContent = '오늘은 쉬세요';
+            }
+            
+            // 값 업데이트
+            document.getElementById('boxRange').textContent = '$' + boxRange.toFixed(2);
+            document.getElementById('atrThreshold').textContent = '$' + atrThreshold.toFixed(2);
+            document.getElementById('difference').textContent = 
+                (difference >= 0 ? '+' : '') + '$' + difference.toFixed(2);
+            document.getElementById('ratio').textContent = ratio + '%';
+            
+            // 결과 영역 표시
+            results.classList.add('show');
+            
+            // 결과로 스크롤
+            results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        
+        // 엔터키로 계산
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calculate();
+            }
+        });
+        
+        // 페이지 로드 시 자동 계산
+        window.onload = function() {
+            calculate();
+        };
+    </script>
+</body>
+</html>

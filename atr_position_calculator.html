@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAUUSD ATR 포지션 계산기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #2d3748;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 24px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            color: #4a5568;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .btn-calculate {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+        
+        .btn-calculate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .btn-calculate:active {
+            transform: translateY(0);
+        }
+        
+        .results {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f7fafc;
+            border-radius: 10px;
+            display: none;
+        }
+        
+        .results.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            color: #4a5568;
+            font-weight: 500;
+        }
+        
+        .result-value {
+            color: #2d3748;
+            font-weight: 700;
+            font-size: 18px;
+        }
+        
+        .result-value.highlight {
+            color: #667eea;
+            font-size: 24px;
+        }
+        
+        .quick-select {
+            display: flex;
+            gap: 10px;
+            margin-top: 8px;
+        }
+        
+        .quick-btn {
+            flex: 1;
+            padding: 8px;
+            background: #edf2f7;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        
+        .quick-btn:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .info-box {
+            background: #fff5f5;
+            border-left: 4px solid #fc8181;
+            padding: 12px;
+            margin-top: 20px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #742a2a;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 20px;
+            }
+            
+            .quick-select {
+                flex-wrap: wrap;
+            }
+            
+            .quick-btn {
+                flex: 0 0 calc(50% - 5px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 XAUUSD 포지션 계산기</h1>
+        <p class="subtitle">ATR 기반 리스크 관리</p>
+        
+        <div class="input-group">
+            <label>계좌 금액 ($)</label>
+            <input type="number" id="account" value="10000" placeholder="예: 10000">
+        </div>
+        
+        <div class="input-group">
+            <label>리스크 (%)</label>
+            <input type="number" id="risk" value="1" step="0.1" placeholder="예: 1">
+            <div class="quick-select">
+                <button class="quick-btn" onclick="setRisk(0.5)">0.5%</button>
+                <button class="quick-btn" onclick="setRisk(1)">1%</button>
+                <button class="quick-btn" onclick="setRisk(1.5)">1.5%</button>
+                <button class="quick-btn" onclick="setRisk(2)">2%</button>
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label>ATR 값 ($)</label>
+            <input type="number" id="atr" value="24" placeholder="예: 24">
+        </div>
+        
+        <div class="input-group">
+            <label>손절 배수</label>
+            <input type="number" id="multiplier" value="1.5" step="0.1" placeholder="예: 1.5">
+            <div class="quick-select">
+                <button class="quick-btn" onclick="setMultiplier(1)">1.0x</button>
+                <button class="quick-btn" onclick="setMultiplier(1.5)">1.5x</button>
+                <button class="quick-btn" onclick="setMultiplier(2)">2.0x</button>
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <label>진입 가격 ($) <span style="color: #a0aec0; font-weight: normal;">(선택)</span></label>
+            <input type="number" id="entry" value="3700" placeholder="예: 3700">
+        </div>
+        
+        <button class="btn-calculate" onclick="calculate()">🧮 계산하기</button>
+        
+        <div class="results" id="results">
+            <div class="result-item">
+                <span class="result-label">📦 포지션 크기</span>
+                <span class="result-value highlight" id="position">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">📏 손절 거리</span>
+                <span class="result-value" id="stopDistance">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">💰 리스크 금액</span>
+                <span class="result-value" id="riskAmount">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">🛑 손절 가격</span>
+                <span class="result-value" id="stopPrice">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">🎯 목표 가격 (2:1)</span>
+                <span class="result-value" id="target1">-</span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">🚀 목표 가격 (3:1)</span>
+                <span class="result-value" id="target2">-</span>
+            </div>
+        </div>
+        
+        <div class="info-box">
+            💡 <strong>팁:</strong> ATR 값은 TradingView에서 ATR(14) 지표로 확인하세요. 변동성에 따라 포지션 크기가 자동 조절됩니다.
+        </div>
+    </div>
+    
+    <script>
+        function setRisk(value) {
+            document.getElementById('risk').value = value;
+        }
+        
+        function setMultiplier(value) {
+            document.getElementById('multiplier').value = value;
+        }
+        
+        function calculate() {
+            // 입력값 가져오기
+            const account = parseFloat(document.getElementById('account').value);
+            const riskPercent = parseFloat(document.getElementById('risk').value);
+            const atr = parseFloat(document.getElementById('atr').value);
+            const multiplier = parseFloat(document.getElementById('multiplier').value);
+            const entry = parseFloat(document.getElementById('entry').value);
+            
+            // 유효성 검사
+            if (!account || !riskPercent || !atr || !multiplier) {
+                alert('모든 필수 항목을 입력해주세요!');
+                return;
+            }
+            
+            // 계산
+            const riskAmount = account * (riskPercent / 100);
+            const stopDistance = atr * multiplier;
+            const positionSize = riskAmount / stopDistance;
+            
+            // 손절/목표가 계산 (진입가 입력 시)
+            let stopPrice = '-';
+            let target1 = '-';
+            let target2 = '-';
+            
+            if (entry && entry > 0) {
+                // 매수 기준 (필요시 매도로 변경 가능)
+                stopPrice = '$' + (entry - stopDistance).toFixed(2);
+                target1 = '$' + (entry + stopDistance * 2).toFixed(2);
+                target2 = '$' + (entry + stopDistance * 3).toFixed(2);
+            }
+            
+            // 결과 표시
+            document.getElementById('position').textContent = positionSize.toFixed(2) + ' 계약';
+            document.getElementById('stopDistance').textContent = '$' + stopDistance.toFixed(2);
+            document.getElementById('riskAmount').textContent = '$' + riskAmount.toFixed(2);
+            document.getElementById('stopPrice').textContent = stopPrice;
+            document.getElementById('target1').textContent = target1;
+            document.getElementById('target2').textContent = target2;
+            
+            // 결과 영역 표시
+            document.getElementById('results').classList.add('show');
+        }
+        
+        // 엔터키로 계산
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                calculate();
+            }
+        });
+        
+        // 페이지 로드 시 자동 계산
+        window.onload = function() {
+            calculate();
+        };
+    </script>
+</body>
+</html>
